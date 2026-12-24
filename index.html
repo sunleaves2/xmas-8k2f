@@ -189,6 +189,19 @@ btn.addEventListener('click',e=>{
   if(playing){au.pause();} else {au.play().catch(()=>{});}
 });
 
+/* ---------- 批量发送：URL 参数替换称呼 ---------- */
+const Q=new URLSearchParams(location.search);
+const who=Q.get('to'), sender=Q.get('from');
+if(who||sender){
+  const w=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT);
+  let nd;
+  while((nd=w.nextNode())){
+    if(who && nd.nodeValue.includes('欣悦')) nd.nodeValue=nd.nodeValue.split('欣悦').join(who);
+    if(sender && nd.nodeValue.includes('叶清昊')) nd.nodeValue=nd.nodeValue.split('叶清昊').join(sender);
+  }
+  if(who) document.title='致'+who+'的圣诞来信';
+}
+
 /* ---------- 全屏3D粒子树 ---------- */
 let started=false;
 document.getElementById('st3').addEventListener('change',async()=>{
