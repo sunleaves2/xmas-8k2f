@@ -192,6 +192,7 @@ btn.addEventListener('click',e=>{
 /* ---------- 批量发送：URL 参数替换称呼 ---------- */
 const Q=new URLSearchParams(location.search);
 const who=Q.get('to'), sender=Q.get('from');
+function sub(s){if(!s)return s;if(who)s=s.split('欣悦').join(who);if(sender)s=s.split('叶清昊').join(sender);return s;}
 if(who||sender){
   const w=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT);
   let nd;
@@ -201,6 +202,10 @@ if(who||sender){
   }
   if(who) document.title='致'+who+'的圣诞来信';
 }
+const lns=document.querySelectorAll('.paper .line');
+['l1','l2','l3'].forEach((k,i)=>{const v=Q.get(k);if(v&&lns[i])lns[i].textContent=sub(v).slice(0,120);});
+const nts=[document.querySelector('.note.n0'),document.querySelector('.note.n1'),document.querySelector('.note.n2')];
+['n1','n2','n3'].forEach((k,i)=>{const v=Q.get(k);if(v&&nts[i])nts[i].textContent=sub(v).slice(0,80);});
 
 /* ---------- 全屏3D粒子树 ---------- */
 let started=false;
