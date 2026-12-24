@@ -1,0 +1,256 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="robots" content="noindex,nositemap">
+<title>一封圣诞来信</title>
+<!-- 3D粒子树思路致敬 github.com/Timo8848/gesture-Christmas_tree (MIT) · 音乐 Kevin MacLeod (incompetech.com) CC-BY 4.0 -->
+<style>
+  :root{--night:#0b1d33;--night2:#12294a;--gold:#ffd966;--cream:#f6efe2;--red:#c0392b;--green:#1e6f50}
+  *{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+  html,body{height:100%}
+  body{background:radial-gradient(ellipse at 50% 20%,var(--night2),var(--night) 70%);
+    font-family:"Songti SC","STSong","SimSun",serif;color:var(--cream);overflow:hidden;-webkit-user-select:none;user-select:none}
+  input{position:absolute;opacity:0;pointer-events:none}
+  .stage{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;
+    padding:calc(20px + env(safe-area-inset-top)) 16px calc(20px + env(safe-area-inset-bottom));
+    opacity:0;visibility:hidden;pointer-events:none;transition:opacity .8s,visibility .8s}
+  #st1:checked ~ .s1{opacity:1;visibility:visible;pointer-events:auto}
+  #st2:checked ~ .s2{opacity:1;visibility:visible;pointer-events:auto}
+  #st3:checked ~ .s3{opacity:1;visibility:visible;pointer-events:auto}
+  .tap{position:absolute;inset:0;z-index:6;cursor:pointer}
+  .sky{position:fixed;inset:0;pointer-events:none;z-index:1;overflow:hidden}
+  .sky i{position:absolute;top:-3vh;color:#fff;border-radius:50%;background:rgba(255,255,255,.85);animation:fall linear infinite}
+  @keyframes fall{to{transform:translate3d(20px,108vh,0)}}
+  .sky i:nth-child(odd){animation-name:fallL}
+  @keyframes fallL{to{transform:translate3d(-25px,108vh,0)}}
+  .env-wrap{position:relative;width:min(82vw,340px)}
+  .envelope{position:relative;width:100%;padding-top:66%;background:linear-gradient(160deg,#e8dcc4,#d9c9a8);border-radius:6px;box-shadow:0 18px 50px rgba(0,0,0,.5)}
+  .flap{position:absolute;top:0;left:0;width:100%;height:50%;background:linear-gradient(180deg,#d9c9a8,#cbb894);
+    clip-path:polygon(0 0,100% 0,50% 100%);transform-origin:top;transition:transform .9s ease;z-index:3;border-radius:6px 6px 0 0}
+  .seal{position:absolute;left:50%;top:44%;transform:translate(-50%,-50%);width:56px;height:56px;z-index:4;
+    background:radial-gradient(circle at 35% 30%,#e74c3c,#8e1e12);border-radius:50%;display:flex;align-items:center;justify-content:center;
+    font-size:26px;color:#ffe9b0;box-shadow:0 4px 14px rgba(0,0,0,.45);transition:opacity .5s}
+  .to-name{position:absolute;left:50%;top:66%;transform:translateX(-50%);font-size:20px;color:#5a4a2f;letter-spacing:2px;white-space:nowrap}
+  .to-name b{color:var(--red)}
+  .letter-out{position:absolute;left:8%;width:84%;height:70%;top:12%;background:var(--cream);border-radius:4px;z-index:2;box-shadow:0 6px 18px rgba(0,0,0,.3);transition:transform .9s ease .2s}
+  #st2:checked ~ .s1 .flap{transform:rotateX(180deg);z-index:0}
+  #st2:checked ~ .s1 .seal{opacity:0}
+  #st2:checked ~ .s1 .letter-out{transform:translateY(-58%)}
+  #st2:checked ~ .s1{transition:opacity .5s .95s,visibility .5s .95s;opacity:0;visibility:hidden}
+  .hint{position:absolute;bottom:14%;font-size:15px;letter-spacing:4px;color:var(--gold);opacity:.85;animation:pulse 2s infinite}
+  @keyframes pulse{0%,100%{opacity:.4}50%{opacity:1}}
+  .paper{width:min(88vw,420px);max-height:76vh;overflow:auto;-webkit-overflow-scrolling:touch;background:var(--cream);
+    color:#4a3f2a;border-radius:8px;padding:34px 30px 26px;box-shadow:0 24px 60px rgba(0,0,0,.55);
+    background-image:repeating-linear-gradient(transparent,transparent 36px,rgba(90,74,47,.14) 37px)}
+  .paper h2{font-size:19px;color:var(--green);margin-bottom:16px}
+  .paper p{font-size:17px;line-height:36px;text-indent:2em;opacity:0}
+  .paper .sign{text-align:right;text-indent:0;color:#8a6d3b}
+  #st2:checked ~ .s2 .line{animation:fadeUp .8s forwards}
+  #st2:checked ~ .s2 .line:nth-of-type(1){animation-delay:.5s}
+  #st2:checked ~ .s2 .line:nth-of-type(2){animation-delay:1.5s}
+  #st2:checked ~ .s2 .line:nth-of-type(3){animation-delay:2.6s}
+  #st2:checked ~ .s2 .sign{animation:fadeUp .8s 3.5s forwards}
+  #st2:checked ~ .s2 .go{animation:fadeUp .8s 4.2s forwards}
+  @keyframes fadeUp{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+  .btn{display:inline-block;margin-top:24px;background:linear-gradient(160deg,#e9c46a,#c9a227);color:#3c2f10;font-weight:bold;
+    border-radius:999px;padding:13px 36px;font-size:16px;letter-spacing:3px;cursor:pointer;box-shadow:0 8px 20px rgba(0,0,0,.35)}
+  .btn:active{transform:scale(.94)}
+
+  /* ---------- 第三幕：全屏3D ---------- */
+  .s3{justify-content:flex-end}
+  #gl{position:fixed;inset:0;z-index:2;display:none}
+  body.gl-on #gl{display:block}
+  .scene{position:relative;z-index:3;display:flex;flex-direction:column;align-items:center;width:100%;
+    padding-bottom:calc(10px + env(safe-area-inset-bottom));opacity:0;transform:translateY(16px);transition:1s .2s}
+  #st3:checked ~ .s3 .scene{opacity:1;transform:none}
+  body:not(.gl-on) .scene{justify-content:center;min-height:100%}
+  body:not(.gl-on) #gl{display:none}
+  .merry{font-size:min(8.5vw,32px);letter-spacing:6px;color:var(--gold);
+    text-shadow:0 2px 24px rgba(255,217,102,.55),0 0 40px rgba(255,217,102,.25);white-space:nowrap}
+  .merry b{color:#ff8a80}
+  .gwrap{position:relative;display:flex;flex-direction:column;align-items:center;width:100%}
+  .note{margin-top:14px;width:min(88vw,460px);text-align:center;font-size:16px;line-height:1.8;
+    opacity:0;transition:.7s;text-shadow:0 2px 10px rgba(0,0,0,.6)}
+  .g0:checked ~ .note.n0,.g1:checked ~ .note.n1,.g2:checked ~ .note.n2{opacity:1}
+  .gifts{display:flex;gap:30px;margin-top:16px}
+  .gift{position:relative;width:72px;height:66px;cursor:pointer;display:block;filter:drop-shadow(0 8px 18px rgba(0,0,0,.5))}
+  .gift:active{transform:scale(.88)}
+  .gift .box{position:absolute;bottom:0;width:100%;height:46px;border-radius:6px}
+  .gift .lid{position:absolute;bottom:44px;left:-6%;width:112%;height:17px;border-radius:4px;transition:.5s}
+  .gift .rib{position:absolute;left:50%;transform:translateX(-50%);width:13px;height:100%;background:rgba(255,255,255,.78);border-radius:3px}
+  .g-red .box,.g-red .lid{background:var(--red)}.g-green .box,.g-green .lid{background:var(--green)}.g-gold .box,.g-gold .lid{background:#c9a227}
+  .g0:checked ~ .gifts .g0 .lid,.g1:checked ~ .gifts .g1 .lid,.g2:checked ~ .gifts .g2 .lid{transform:translateY(-15px) rotate(-14deg)}
+  /* CSS降级树（无JS时居中显示，放大） */
+  .tree{position:relative;width:0;height:0;transform:scale(1.25)}
+  body.gl-on .tree{display:none}
+  .tier{position:absolute;left:50%;transform:translateX(-50%);width:0;height:0;border-style:solid}
+  .t1{border-width:0 62px 92px;border-color:transparent transparent #14532d;top:-260px}
+  .t2{border-width:0 84px 110px;border-color:transparent transparent #166534;top:-200px}
+  .t3{border-width:0 108px 130px;border-color:transparent transparent #14532d;top:-120px}
+  .trunk{position:absolute;left:50%;transform:translateX(-50%);width:22px;height:34px;background:#5b3a1e;top:10px;border-radius:4px}
+  .star{position:absolute;left:50%;transform:translateX(-50%);top:-300px;font-size:40px;color:var(--gold);text-shadow:0 0 24px var(--gold);animation:pulse 1.6s infinite}
+  .light{position:absolute;width:9px;height:9px;border-radius:50%;animation:blink 1.8s infinite}
+  @keyframes blink{0%,100%{opacity:1;box-shadow:0 0 10px currentColor}50%{opacity:.25;box-shadow:0 0 2px currentColor}}
+  .c1{color:#ff6b6b;background:#ff6b6b}.c2{color:#ffd966;background:#ffd966}.c3{color:#7bed9f;background:#7bed9f}
+  .c4{color:#70a1ff;background:#70a1ff}.c5{color:#ff9ff3;background:#ff9ff3}
+  #music{position:fixed;top:calc(12px + env(safe-area-inset-top));right:14px;z-index:9;background:rgba(255,255,255,.14);
+    color:var(--gold);border:1px solid rgba(255,217,102,.55);border-radius:999px;padding:9px 18px;font-size:14px;cursor:pointer;font-family:inherit}
+</style>
+</head>
+<body>
+<input type="radio" name="st" id="st1" checked>
+<input type="radio" name="st" id="st2">
+<input type="radio" name="st" id="st3">
+<button id="music">♪ 音乐</button>
+
+<div class="sky">
+  <i style="left:3%;width:3px;height:3px;animation-duration:9s"></i><i style="left:9%;width:2px;height:2px;animation-duration:12s;animation-delay:2s"></i><i style="left:15%;width:4px;height:4px;animation-duration:8s;animation-delay:4s"></i><i style="left:21%;width:2px;height:2px;animation-duration:13s;animation-delay:1s"></i><i style="left:27%;width:3px;height:3px;animation-duration:10s;animation-delay:5s"></i><i style="left:33%;width:2px;height:2px;animation-duration:11s;animation-delay:3s"></i><i style="left:39%;width:4px;height:4px;animation-duration:9s;animation-delay:6s"></i><i style="left:45%;width:2px;height:2px;animation-duration:14s"></i><i style="left:51%;width:3px;height:3px;animation-duration:8s;animation-delay:3s"></i><i style="left:57%;width:2px;height:2px;animation-duration:12s;animation-delay:7s"></i><i style="left:63%;width:4px;height:4px;animation-duration:10s;animation-delay:2s"></i><i style="left:69%;width:2px;height:2px;animation-duration:13s;animation-delay:5s"></i><i style="left:75%;width:3px;height:3px;animation-duration:9s;animation-delay:1s"></i><i style="left:81%;width:2px;height:2px;animation-duration:11s;animation-delay:4s"></i><i style="left:87%;width:4px;height:4px;animation-duration:8s;animation-delay:6s"></i><i style="left:93%;width:2px;height:2px;animation-duration:14s;animation-delay:2s"></i><i style="left:6%;width:2px;height:2px;animation-duration:10s;animation-delay:8s"></i><i style="left:48%;width:3px;height:3px;animation-duration:12s;animation-delay:9s"></i><i style="left:72%;width:2px;height:2px;animation-duration:9s;animation-delay:7s"></i><i style="left:30%;width:2px;height:2px;animation-duration:13s;animation-delay:10s"></i>
+</div>
+
+<section class="stage s1">
+  <label class="tap" for="st2"></label>
+  <div class="env-wrap"><div class="envelope">
+    <div class="letter-out"></div><div class="flap"></div><div class="seal">🎄</div>
+    <div class="to-name">致 <b>欣悦</b> 亲启</div>
+  </div></div>
+  <div class="hint">轻触任意处拆开</div>
+</section>
+
+<section class="stage s2">
+  <div class="paper">
+    <h2>见字如面 · 圣诞快乐</h2>
+    <p class="line">欣悦，圣诞快乐。</p>
+    <p class="line">愿你三冬暖，愿你春不寒；愿你夜里有灯，梦里满天星；愿所有巧合与好运，都悄悄偏向你。</p>
+    <p class="line">再说一遍：圣诞快乐！</p>
+    <p class="sign">—— 叶清昊</p>
+    <div style="text-align:center"><label class="btn go" for="st3">还有一份惊喜 →</label></div>
+  </div>
+</section>
+
+<section class="stage s3">
+  <div id="gl"></div>
+  <div class="scene">
+    <div class="tree">
+      <div class="star">★</div>
+      <div class="tier t1"></div><div class="tier t2"></div><div class="tier t3"></div><div class="trunk"></div>
+      <div class="light c1" style="left:calc(50% - 30px);top:-210px;animation-delay:.2s"></div>
+      <div class="light c2" style="left:calc(50% + 18px);top:-190px;animation-delay:.9s"></div>
+      <div class="light c3" style="left:calc(50% - 5px);top:-160px;animation-delay:.4s"></div>
+      <div class="light c4" style="left:calc(50% + 40px);top:-150px;animation-delay:1.2s"></div>
+      <div class="light c5" style="left:calc(50% - 48px);top:-140px;animation-delay:.7s"></div>
+      <div class="light c1" style="left:calc(50% + 12px);top:-120px;animation-delay:.1s"></div>
+      <div class="light c2" style="left:calc(50% - 60px);top:-95px;animation-delay:1.5s"></div>
+      <div class="light c3" style="left:calc(50% + 55px);top:-90px;animation-delay:.3s"></div>
+      <div class="light c4" style="left:calc(50% - 22px);top:-80px;animation-delay:1.0s"></div>
+      <div class="light c5" style="left:calc(50% + 30px);top:-60px;animation-delay:.6s"></div>
+      <div class="light c1" style="left:calc(50% - 75px);top:-50px;animation-delay:1.3s"></div>
+      <div class="light c2" style="left:calc(50% + 70px);top:-40px;animation-delay:.5s"></div>
+      <div class="light c3" style="left:calc(50% - 40px);top:-30px;animation-delay:1.1s"></div>
+      <div class="light c4" style="left:calc(50% + 8px);top:-20px;animation-delay:.8s"></div>
+      <div class="light c5" style="left:calc(50% - 90px);top:-15px;animation-delay:.2s"></div>
+      <div class="light c1" style="left:calc(50% + 88px);top:-10px;animation-delay:1.4s"></div>
+    </div>
+    <div class="merry">圣诞快乐，<b>欣悦</b> ！</div>
+    <div class="gwrap">
+      <input type="radio" name="g" class="g0" id="g0"><input type="radio" name="g" class="g1" id="g1"><input type="radio" name="g" class="g2" id="g2">
+      <div class="note n0">🎁 第一份：一整年份的好运气，收件人已锁定——欣悦 ✅</div>
+      <div class="note n1">🎁 第二份：专属树洞 + 随叫随到的搭子，有效期 ∞</div>
+      <div class="note n2">🎁 第三份：平安夜备好苹果 🍎</div>
+      <div class="gifts">
+        <label class="gift g-red g0" for="g0"><span class="box"><span class="rib"></span></span><span class="lid"></span></label>
+        <label class="gift g-green g1" for="g1"><span class="box"><span class="rib"></span></span><span class="lid"></span></label>
+        <label class="gift g-gold g2" for="g2"><span class="box"><span class="rib"></span></span><span class="lid"></span></label>
+      </div>
+    </div>
+  </div>
+</section>
+
+<script type="module">
+/* ---------- 音乐：打开即尝试自动播放，首次触摸必响 ---------- */
+const btn=document.getElementById('music');
+const au=new Audio(); au.loop=true; au.preload='auto'; window.__au=au;
+let playing=false, broken=false;
+au.addEventListener('error',()=>{broken=true;btn.textContent='♪ 无音源';});
+au.addEventListener('canplaythrough',()=>{if(!broken&&!playing)start();});
+au.addEventListener('play',()=>{playing=true;btn.textContent='♪ 暂停';});
+au.addEventListener('pause',()=>{playing=false;btn.textContent='♪ 音乐';});
+btn.textContent='♪ 加载中…';
+au.src='carol.mp3';
+function start(){ if(broken||playing)return; au.play().catch(()=>{}); }
+/* 任意第一次触摸/点击/按键 = 浏览器授权，立刻开播 */
+['pointerdown','touchend','keydown'].forEach(ev=>
+  document.addEventListener(ev,start,{once:true,passive:true}));
+/* 按钮保留为 开/关 切换 */
+btn.addEventListener('click',e=>{
+  e.stopPropagation();
+  if(broken)return;
+  if(playing){au.pause();} else {au.play().catch(()=>{});}
+});
+
+/* ---------- 全屏3D粒子树 ---------- */
+let started=false;
+document.getElementById('st3').addEventListener('change',async()=>{
+  if(started)return; started=true;
+  try{
+    const THREE=await import('https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js');
+    const host=document.getElementById('gl');
+    const mk=()=>{host.innerHTML='';
+      const W=innerWidth,H=innerHeight;
+      const renderer=new THREE.WebGLRenderer({antialias:true,alpha:true});
+      renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.setSize(W,H);host.appendChild(renderer.domElement);
+      return {renderer,W,H};
+    };
+    let {renderer,W,H}=mk();
+    const scene=new THREE.Scene();
+    const cam=new THREE.PerspectiveCamera(50,W/H,.1,100);
+    const cvs=document.createElement('canvas');cvs.width=cvs.height=64;
+    const g=cvs.getContext('2d');
+    const gr=g.createRadialGradient(32,32,0,32,32,32);
+    gr.addColorStop(0,'rgba(255,255,255,1)');gr.addColorStop(.35,'rgba(255,255,255,.55)');gr.addColorStop(1,'rgba(255,255,255,0)');
+    g.fillStyle=gr;g.beginPath();g.arc(32,32,32,0,7);g.fill();
+    const tex=new THREE.CanvasTexture(cvs);
+    const grp=new THREE.Group();scene.add(grp);
+    const TH=9,R=3.6;
+    function pts(n,fn,color,sz){
+      const pos=new Float32Array(n*3),col=new Float32Array(n*3),c=new THREE.Color();
+      for(let i=0;i<n;i++){const p=fn(i/n);pos[i*3]=p.x;pos[i*3+1]=p.y;pos[i*3+2]=p.z;
+        c.setHex(color());col[i*3]=c.r;col[i*3+1]=c.g;col[i*3+2]=c.b;}
+      const geo=new THREE.BufferGeometry();
+      geo.setAttribute('position',new THREE.BufferAttribute(pos,3));
+      geo.setAttribute('color',new THREE.BufferAttribute(col,3));
+      const m=new THREE.Points(geo,new THREE.PointsMaterial({size:sz,map:tex,vertexColors:true,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending}));
+      grp.add(m);return m;
+    }
+    pts(1400,(t)=>{const y=t*TH;const rr=R*(1-t)*Math.sqrt(Math.random())+.06;const a=Math.random()*6.283;
+      return{x:Math.cos(a)*rr,y:y-1,z:Math.sin(a)*rr}},()=>0x1e7f4f,.15);
+    pts(420,(t)=>{const y=t*TH;const rr=R*(1-t)*.9*Math.random();const a=Math.random()*6.283;
+      return{x:Math.cos(a)*rr,y:y-1,z:Math.sin(a)*rr}},()=>Math.random()<.5?0xffd966:0xffe9b0,.2);
+    const pal=[0xff6b6b,0xffd966,0x7bed9f,0x70a1ff,0xff9ff3];
+    pts(170,()=>{const y=Math.random()*TH;const rr=R*(1-y/TH)*.95;const a=Math.random()*6.283;
+      return{x:Math.cos(a)*rr,y:y-1,z:Math.sin(a)*rr}},()=>pal[(Math.random()*5)|0],.27);
+    const snow=pts(600,()=>({x:(Math.random()-.5)*22,y:Math.random()*16-2,z:(Math.random()-.5)*14}),()=>0xffffff,.1);
+    const sg=new THREE.BufferGeometry();
+    sg.setAttribute('position',new THREE.BufferAttribute(new Float32Array([0,TH-.55,0]),3));
+    grp.add(new THREE.Points(sg,new THREE.PointsMaterial({size:1.7,map:tex,color:0xffd966,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending})));
+    let tt=0;
+    (function loop(){
+      requestAnimationFrame(loop);tt+=.016;
+      grp.rotation.y=tt*.28;
+      const p=snow.geometry.attributes.position;
+      for(let i=0;i<p.count;i++){let y=p.getY(i)-.03;if(y<-2)y=14;p.setY(i,y);}
+      p.needsUpdate=true;
+      grp.scale.setScalar(1+Math.sin(tt*1.3)*.02);
+      const camY=TH*.52+Math.sin(tt*.4)*.35;
+      cam.position.set(Math.sin(tt*.12)*1.2,camY,14.5);
+      cam.lookAt(0,TH/2-1,0);
+      renderer.render(scene,cam);
+    })();
+    addEventListener('resize',()=>{const r=mk();W=r.W;H=r.H;renderer=r.renderer;cam.aspect=W/H;cam.updateProjectionMatrix();});
+    document.body.classList.add('gl-on');
+  }catch(e){/* 保留CSS降级树 */}
+});
+</script>
+</body>
+</html>
